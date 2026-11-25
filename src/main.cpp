@@ -573,6 +573,17 @@ void readADC() {
 // DS18B20 temperatures are read by SensESP OneWireTemperature sensors set up in
 // setup(); each updates sd.temp[i] via its own consumer (see below).
 
+// Relative Feuchte auf die kalibrierte Lufttemperatur umrechnen: der BME680 misst
+// die Feuchte bei seiner eigenen (durch Eigenerwaermung hoeheren) Temperatur.
+// Gleicher Wasserdampf-Partialdruck -> RH_luft = RH_sensor * Es(T_roh) / Es(T_kal) (Magnus).
+static float esMagnus(float t) { return 6.112f * expf(17.62f * t / (243.12f + t)); }
+static float humidityAir() {
+  if (isnan(sd.humidity)) return NAN;
+  if (isnan(sd.airTempRaw) || isnan(sd.airTemp)) return sd.humidity;
+  float h = sd.humidity * esMagnus(sd.airTempRaw) / esMagnus(sd.airTemp);
+  return h > 100.0f ? 100.0f : h;
+}
+
 void readBME680() {
   if (!sd.bmeOk) return;
   if (bme.performReading()) {
@@ -701,7 +712,7 @@ void displayPage2_Engine() {
   if (!isnan(sd.airTemp)) {
     display.print(F("Sensor: "));
     display.print(sd.airTemp, 1); display.print(F("C "));
-    display.print((int)sd.humidity); display.print(F("%"));
+    display.print((int)humidityAir()); display.print(F("%"));
   }
   display.setCursor(0,46);
   if (!isnan(sd.gasRes)) {
@@ -820,7 +831,7 @@ String buildJsonData() {
     t[0], t[1], t[2], t[3],
     n0.c_str(), n1.c_str(), n2.c_str(), n3.c_str(),
     isnan(sd.airTemp) ?0.0f:sd.airTemp,
-    isnan(sd.humidity)?0.0f:sd.humidity,
+    isnan(sd.humidity)?0.0f:humidityAir(),
     isnan(sd.pressure)?0.0f:sd.pressure,
     isnan(sd.gasRes)  ?0.0f:sd.gasRes,
     millis()/1000UL,
@@ -1438,7 +1449,7 @@ void setup() {
     if (isnan(sd.airTemp)) SETZE(st_air, "--");
     else { snprintf(v, sizeof(v), "%.1f °C", sd.airTemp); SETZE(st_air, v); }
     if (isnan(sd.humidity)) SETZE(st_hum, "--");
-    else { snprintf(v, sizeof(v), "%.0f %%", sd.humidity); SETZE(st_hum, v); }
+    else { snprintf(v, sizeof(v), "%.0f %%", humidityAir()); SETZE(st_hum, v); }
     if (isnan(sd.pressure)) SETZE(st_pres, "--");
     else { snprintf(v, sizeof(v), "%.0f hPa", sd.pressure); SETZE(st_pres, v); }
     if (isnan(sd.gasRes)) SETZE(st_gas, "--");
@@ -1567,7 +1578,7 @@ void setup() {
 
   // ── BME680: Motorraum-Luftfeuchtigkeit (0.0–1.0) ─────────
   auto* humSensor = new RepeatSensor<float>(INTERVAL_BME_MS, []() -> float {
-    return isnan(sd.humidity) ? NAN : sd.humidity / 100.0f;
+    return isnan(sd.humidity) ? NAN : humidityAir() / 100.0f;   // auf Lufttemperatur umgerechnet
   });
   auto* humSk = new SKOutputFloat("environment.inside.engineRoom.relativeHumidity",
                                   "/BME680/Humidity/skPath");

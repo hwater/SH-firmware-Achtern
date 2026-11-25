@@ -5,6 +5,11 @@ speed/direction plus engine and environment sensors, over NMEA 2000 and Signal K
 Most recent first.
 
 ## Sensors & configuration
+- **BME680 humidity corrected to calibrated air temperature** (2026‑11‑25): the sensor
+  self‑heats (~7 K, see `/BME680/SensorTemp/offset`), so its raw RH belongs to the warmer
+  sensor air. RH is now rescaled via Magnus (`RH_air = RH_raw·Es(T_raw)/Es(T_cal)`) for
+  Signal K, N2K, OLED and dashboard — e.g. 41 % → 65 %, dew point −5.9 → +0.6 °C.
+  Libraries updated within compatible ranges (NMEA2000 4.25.1, Adafruit GFX 1.13.0).
 - **BME680 repurposed from "outside" to engine‑room monitoring** (2026‑07‑24):
   the aft‑below BME680 was mislabelled `environment.outside.*` although it sits below
   deck. Air temp/humidity/gas now go to `environment.inside.engineRoom.airTemperature`
