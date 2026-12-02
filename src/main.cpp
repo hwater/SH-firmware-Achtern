@@ -130,9 +130,12 @@ using namespace sensesp::onewire;
 #define OIL_PA_MAX   1000000.0f
 
 // ── Sensor-Intervalle [ms] ───────────────────────────────
-// Sende-/Rechentakt der Drehzahl. 250 ms statt 500: das Bordbedienfeld zeigt
-// die Welle sonst ruckelig, und an diesem Takt haengt auch der N2K-Versand.
-#define INTERVAL_RPM_MS     250
+// Sende-/Rechentakt der Drehzahl, daran haengt auch der N2K-Versand. Vom
+// 08.10. bis 02.12.2026 stand er auf 250 ms, damit das Bordbedienfeld die
+// Welle fluessiger zeigt. Zurueck auf 500 ms: das reicht fuer die Anzeige, und
+// Achtern schickte damit doppelt so viele Signal-K-Deltas und N2K-PGNs wie
+// noetig.
+#define INTERVAL_RPM_MS     500
 #define INTERVAL_TEMP_MS   2000
 #define INTERVAL_BME_MS    3000
 #define INTERVAL_ADC_MS     200
